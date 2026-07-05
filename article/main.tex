@@ -1,0 +1,324 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage[T1]{fontenc}
+\graphicspath{{../figures/}}
+
+\sloppy
+
+\title{Avalia\c{c}\~ao Experimental do Hash Linear sob Diferentes Tamanhos de P\'agina e Limites de Carga}
+
+\author{Guilherme Neves Rosa Ribeiro\inst{1}}
+
+\address{Instituto de Computa\c{c}\~ao -- Universidade Federal da Bahia (UFBA)\\
+Estruturas de Dados e Algoritmos II -- 2026.1\\
+Matr\'icula: 224116475}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper presents an experimental evaluation of Linear Hashing with
+variable page sizes and load factor thresholds. The implementation simulates
+disk pages in main memory, including overflow chains and page access counters.
+Each configuration was executed with five random seeds, and the reported
+results include means, standard deviations, and 95\% confidence intervals.
+The data show that delayed splitting increases space utilization, but also
+increases overflow chains and the cost of successful and unsuccessful searches.
+\end{abstract}
+
+\begin{resumo}
+Este artigo apresenta uma avalia\c{c}\~ao experimental do Hash Linear com
+diferentes tamanhos de p\'agina e limites de fator de carga. A implementa\c{c}\~ao
+simula p\'aginas de disco em mem\'oria principal, incluindo cadeias de overflow e
+contadores de acesso a p\'aginas. Cada configura\c{c}\~ao foi executada com cinco
+sementes aleat\'orias, e os resultados incluem m\'edias, desvios padr\~ao e
+intervalos de confian\c{c}a de 95\%. Os dados mostram que divis\~oes adiadas
+aumentam a utiliza\c{c}\~ao de espa\c{c}o, mas tamb\'em aumentam as cadeias de
+overflow e o custo das buscas com e sem sucesso.
+\end{resumo}
+
+\section{Introdu\c{c}\~ao}
+
+Tabelas hash est\'aticas t\^em desempenho esperado constante quando a quantidade
+de registros \'e compat\'ivel com a capacidade alocada. Em sistemas de bancos de
+dados, entretanto, o crescimento do arquivo pode ser imprevis\'ivel. Uma
+estrat\'egia ing\^enua seria reconstruir toda a tabela sempre que a ocupa\c{c}\~ao
+ficasse alta, mas esse reespalhamento global tem custo elevado. O Hash Linear,
+proposto por Litwin~\cite{litwin1980}, resolve esse problema por meio de
+expans\~ao incremental: a estrutura cresce uma p\'agina prim\'aria por vez, e
+apenas o bucket apontado pelo ponteiro de expans\~ao \'e dividido.
+
+O objetivo deste trabalho \'e implementar essa estrutura e avaliar o efeito de
+dois par\^ametros: o tamanho da p\'agina, denotado por $P$, e o limite m\'aximo
+do fator de carga, denotado por $\alpha_{max}$. A an\'alise concentra-se no
+custo de opera\c{c}\~oes, medido em p\'aginas acessadas, e no gasto de espa\c{c}o,
+medido por utiliza\c{c}\~ao real, percentual de p\'aginas de overflow e
+distribui\c{c}\~ao do tamanho das cadeias.
+
+\section{Implementa\c{c}\~ao}
+
+A implementa\c{c}\~ao foi feita em Python, em mem\'oria principal, simulando o
+comportamento de blocos de disco. Cada bucket possui uma p\'agina prim\'aria com
+capacidade fixa de $P$ registros. Quando todos os espa\c{c}os da cadeia est\~ao
+ocupados, uma nova p\'agina de overflow \'e alocada e encadeada ao bucket.
+
+O endere\c{c}amento usa a forma cl\'assica do Hash Linear. A estrutura mant\'em
+um tamanho base $N$, sempre pot\^encia de dois, e um ponteiro de expans\~ao $p$.
+Uma chave $k$ \'e inicialmente mapeada por $k \bmod N$. Se o resultado for menor
+que $p$, usa-se $k \bmod 2N$, pois esse bucket j\'a foi dividido na rodada
+corrente. Quando o fator de carga global fica acima de $\alpha_{max}$, o bucket
+$p$ \'e redistribu\'ido entre as posi\c{c}\~oes $p$ e $p+N$. Em seguida, $p$
+avan\c{c}a. Ao final de uma rodada completa, quando $p=N$, o ponteiro volta para
+zero e o tamanho base passa a ser $2N$.
+
+O fator de carga usado para disparar divis\~oes segue a f\'ormula indicada no
+enunciado:
+\[
+  \alpha =
+  \frac{\mbox{total de registros}}
+       {\mbox{total de p\'aginas alocadas} \times P}.
+\]
+Portanto, o denominador inclui p\'aginas prim\'arias e p\'aginas de overflow.
+Essa escolha difere da defini\c{c}\~ao cl\'assica que considera apenas buckets
+prim\'arios, mas foi adotada para manter ader\^encia \`a especifica\c{c}\~ao do
+trabalho.
+
+Toda leitura ou escrita de uma p\'agina prim\'aria ou de overflow incrementa um
+contador de acessos. Em inser\c{c}\~oes, esse contador inclui a varredura da
+cadeia, a escrita da p\'agina alterada e os acessos causados por splits. Em
+buscas, o contador \'e medido por opera\c{c}\~ao, permitindo calcular m\'edia,
+mediana, percentis e m\'aximo.
+
+\section{Metodologia}
+
+Foram avaliadas as nove combina\c{c}\~oes entre os tamanhos de p\'agina
+$P \in \{10,50,100\}$ e os limites $\alpha_{max} \in \{0{,}60,0{,}75,0{,}90\}$.
+Para cada combina\c{c}\~ao, foram inseridas 100.000 chaves inteiras aleat\'orias
+sem repeti\c{c}\~ao. Depois da inser\c{c}\~ao, foram realizadas 5.000 buscas por
+chaves existentes e 5.000 buscas por chaves inexistentes.
+
+Cada configura\c{c}\~ao foi executada com cinco sementes:
+224116475, 224116476, 224116477, 224116478 e 224116479. Para reduzir ru\'ido
+entre configura\c{c}\~oes, a mesma semente produz o mesmo conjunto de chaves de
+inser\c{c}\~ao em todos os valores de $P$ e $\alpha_{max}$. Os resultados
+consolidados s\~ao m\'edias sobre as cinco execu\c{c}\~oes. O desvio padr\~ao \'e
+amostral, e o intervalo de confian\c{c}a de 95\% foi calculado com a
+distribui\c{c}\~ao $t$ de Student; nas tabelas, ``IC95'' indica a semi-amplitude
+do intervalo.
+
+As m\'etricas coletadas foram: m\'edia, mediana, percentis 90 e 95 e m\'aximo de
+p\'aginas acessadas em buscas com sucesso e sem sucesso; quantidade de p\'aginas
+prim\'arias, de overflow e totais; utiliza\c{c}\~ao real de espa\c{c}o; percentual
+de p\'aginas de overflow; acessos totais e custo m\'edio de inser\c{c}\~ao; e
+distribui\c{c}\~ao do tamanho das cadeias de overflow, medida como n\'umero de
+p\'aginas de overflow ligadas a cada p\'agina prim\'aria. Os dados brutos por
+semente foram preservados em \texttt{data/results\_by\_seed.csv}, e os dados
+consolidados em \texttt{data/results.csv}.
+
+O fator de utiliza\c{c}\~ao de espa\c{c}o foi calculado como
+\[
+  \frac{\mbox{total de registros inseridos}}
+       {\mbox{capacidade total das p\'aginas prim\'arias e de overflow}}.
+\]
+O percentual de overflow foi calculado pela raz\~ao entre a quantidade de
+p\'aginas de overflow e a quantidade total de p\'aginas alocadas.
+
+\section{Resultados}
+
+A Tabela~\ref{tab:resultados} resume as principais m\'etricas. As colunas de
+busca e inser\c{c}\~ao indicam m\'edia $\pm$ IC95 em p\'aginas acessadas. A coluna
+``Cad.95'' mostra o percentil 95 do tamanho das cadeias de overflow.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Resultados consolidados ap\'os 100.000 inser\c{c}\~oes, 5.000 buscas com sucesso e 5.000 buscas sem sucesso por semente.}
+\label{tab:resultados}
+\begin{tabular}{rrrrrrrr}
+\hline
+$P$ & $\alpha_{max}$ & Util. & Over. & Busca+ & Busca- & Inser\c{c}\~ao & Cad.95\\
+ & & (\%) & (\%) & & & & \\
+\hline
+10  & 0,60 & 60,00 &  8,99 & 1,045$\pm$0,004 & 1,149$\pm$0,007 & 2,711$\pm$0,004 & 1,0\\
+10  & 0,75 & 74,98 & 46,26 & 1,368$\pm$0,018 & 1,992$\pm$0,015 & 3,250$\pm$0,006 & 2,0\\
+10  & 0,90 & 89,98 & 77,44 & 2,743$\pm$0,042 & 4,782$\pm$0,044 & 6,046$\pm$0,015 & 5,0\\
+50  & 0,60 & 59,83 & 14,42 & 1,027$\pm$0,003 & 1,232$\pm$0,020 & 2,219$\pm$0,002 & 1,0\\
+50  & 0,75 & 69,24 & 26,72 & 1,045$\pm$0,004 & 1,378$\pm$0,016 & 2,614$\pm$0,009 & 1,0\\
+50  & 0,90 & 89,63 & 76,68 & 2,460$\pm$0,060 & 4,336$\pm$0,130 & 5,780$\pm$0,092 & 4,0\\
+100 & 0,60 & 59,10 & 12,95 & 1,016$\pm$0,003 & 1,214$\pm$0,008 & 2,165$\pm$0,002 & 1,0\\
+100 & 0,75 & 67,80 & 23,90 & 1,028$\pm$0,003 & 1,344$\pm$0,017 & 2,513$\pm$0,006 & 1,0\\
+100 & 0,90 & 88,19 & 70,43 & 2,175$\pm$0,127 & 3,702$\pm$0,245 & 4,785$\pm$0,131 & 4,0\\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{busca_sucesso.pdf}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{busca_sem_sucesso.pdf}
+\end{minipage}
+\caption{Custo m\'edio de busca para chaves existentes e inexistentes. As barras representam IC95.}
+\label{fig:buscas}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{utilizacao_espaco.pdf}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{percentual_overflow.pdf}
+\end{minipage}
+\caption{Utiliza\c{c}\~ao real de espa\c{c}o e percentual de p\'aginas de overflow. As barras representam IC95.}
+\label{fig:espaco}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{custo_insercao.pdf}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{cadeias_overflow.pdf}
+\end{minipage}
+\caption{Custo m\'edio de inser\c{c}\~ao e percentil 95 do tamanho das cadeias de overflow. As barras representam IC95.}
+\label{fig:insercao-cadeias}
+\end{figure}
+
+Os resultados indicam que a escolha de $\alpha_{max}$ domina o custo de busca.
+Com $\alpha_{max}=0{,}60$, as buscas com sucesso ficaram entre
+1,016 e 1,045 p\'aginas em m\'edia, e as buscas sem sucesso ficaram entre 1,149
+e 1,232. Nesse cen\'ario, a estrutura divide buckets cedo e mant\'em cadeias
+curtas: o percentil 95 das cadeias foi igual a uma p\'agina de overflow para
+todos os tamanhos de p\'agina.
+
+Com $\alpha_{max}=0{,}90$, a estrutura posterga divis\~oes e aceita cadeias de
+overflow longas. Para $P=10$, 77,44\% das p\'aginas finais eram de overflow, a
+busca com sucesso custou 2,743$\pm$0,042 p\'aginas, e a busca sem sucesso custou
+4,782$\pm$0,044 p\'aginas. Para $P=100$, o mesmo limite reduziu o custo m\'edio
+de busca sem sucesso para 3,702$\pm$0,245 p\'aginas, mas ainda manteve 70,43\%
+das p\'aginas em overflow. Assim, p\'aginas maiores suavizaram o custo, mas n\~ao
+eliminaram o efeito do limite de carga alto.
+
+O limite intermedi\'ario $\alpha_{max}=0{,}75$ apresentou comportamento misto.
+Para $P=10$, a utiliza\c{c}\~ao ficou pr\'oxima do limite, 74,98\%, mas 46,26\%
+das p\'aginas eram de overflow. Para $P=50$ e $P=100$, a utiliza\c{c}\~ao final
+foi menor, 69,24\% e 67,80\%, porque as p\'aginas de overflow j\'a alocadas
+entram no denominador do fator de carga do enunciado. Mesmo assim, os custos de
+busca ficaram muito mais pr\'oximos do caso $\alpha_{max}=0{,}60$ do que do caso
+$\alpha_{max}=0{,}90$.
+
+\section{Discuss\~ao}
+
+O principal trade-off observado foi entre ocupa\c{c}\~ao de espa\c{c}o e custo de
+busca. Um $\alpha_{max}$ baixo causa mais divis\~oes e mant\'em cadeias curtas, o
+que favorece consultas. O custo \'e a aloca\c{c}\~ao de mais p\'aginas prim\'arias
+e menor aproveitamento de espa\c{c}o. Um $\alpha_{max}$ alto adia as divis\~oes,
+mant\'em a utiliza\c{c}\~ao real perto de 90\%, mas transfere o custo para as
+cadeias de overflow. Esse efeito aparece tanto no percentual de p\'aginas de
+overflow quanto no percentil 95 do tamanho das cadeias.
+
+As buscas sem sucesso foram consistentemente mais caras que as buscas com
+sucesso quando havia overflow. Isso ocorre porque uma busca com sucesso pode
+parar ao encontrar a chave, enquanto uma busca sem sucesso precisa percorrer
+toda a cadeia para concluir que a chave n\~ao est\'a presente. A diferen\c{c}a
+foi pequena com $\alpha_{max}=0{,}60$, mas ficou grande com
+$\alpha_{max}=0{,}90$: para $P=10$, a busca sem sucesso custou em m\'edia cerca
+de 2,04 p\'aginas a mais que a busca com sucesso.
+
+O custo m\'edio de inser\c{c}\~ao tamb\'em cresceu com $\alpha_{max}$. Esse custo
+inclui a varredura da cadeia para detectar duplicatas, a escrita da p\'agina
+alterada e os acessos provocados por splits. Com $P=10$, ele passou de
+2,711$\pm$0,004 p\'aginas em $\alpha_{max}=0{,}60$ para
+6,046$\pm$0,015 em $\alpha_{max}=0{,}90$. Portanto, adiar divis\~oes n\~ao afeta
+apenas consultas; tamb\'em aumenta o custo das inser\c{c}\~oes por causa das
+cadeias mais longas.
+
+H\'a uma intera\c{c}\~ao importante entre a f\'ormula de carga do enunciado e as
+p\'aginas de overflow. Como o denominador inclui todas as p\'aginas alocadas,
+inclusive overflow, uma execu\c{c}\~ao com muitas colis\~oes pode reduzir a carga
+global sem aumentar proporcionalmente o n\'umero de p\'aginas prim\'arias. Isso
+explica por que alguns casos com $\alpha_{max}=0{,}75$ terminaram abaixo de
+75\% de utiliza\c{c}\~ao e ainda assim possu\'iram cadeias de overflow.
+
+\section{Limita\c{c}\~oes}
+
+Os experimentos usam chaves inteiras uniformemente aleat\'orias e n\~ao avaliam
+distribui\c{c}\~oes enviesadas, exclus\~oes, atualiza\c{c}\~oes ou armazenamento em
+arquivo bin\'ario real. A implementa\c{c}\~ao simula p\'aginas de disco em mem\'oria
+principal; por isso, os tempos de rel\'ogio foram registrados apenas como apoio
+operacional e n\~ao foram usados como base das conclus\~oes. Cinco sementes
+permitem estimar variabilidade b\'asica entre cargas aleat\'orias, mas n\~ao cobrem
+todo o espa\c{c}o poss\'ivel de distribui\c{c}\~oes de chaves.
+
+\section{Declara\c{c}\~ao de Uso de IA}
+
+Ferramentas de IA foram utilizadas como apoio operacional durante a prepara\c{c}\~ao
+do projeto. O aux\'ilio incluiu revis\~ao da implementa\c{c}\~ao, sugest\~ao e edi\c{c}\~ao
+de testes automatizados, automa\c{c}\~ao da consolida\c{c}\~ao estat\'istica por
+m\'ultiplas sementes, gera\c{c}\~ao de gr\'aficos em PDF, revis\~ao do texto em
+LaTeX e verifica\c{c}\~ao de ader\^encia ao enunciado. Os valores num\'ericos
+apresentados no relat\'orio foram obtidos por execu\c{c}\~ao local dos scripts do
+projeto, e a interpreta\c{c}\~ao foi limitada aos dados registrados nos arquivos
+\texttt{data/results.csv} e \texttt{data/results\_by\_seed.csv}.
+
+\section{Conclus\~ao}
+
+A implementa\c{c}\~ao confirmou o comportamento esperado do Hash Linear: a
+expans\~ao incremental evita reespalhamento global e permite crescimento din\^amico
+da estrutura. Experimentalmente, limites de carga menores reduzem o custo de
+busca ao manter cadeias de overflow curtas. Limites maiores melhoram a utiliza\c{c}\~ao
+de espa\c{c}o, mas aumentam significativamente o percentual de overflow e,
+consequentemente, o n\'umero de p\'aginas acessadas, sobretudo nas buscas sem
+sucesso. Para a carga de trabalho avaliada, $\alpha_{max}=0{,}60$ foi a melhor
+op\c{c}\~ao para consultas, $\alpha_{max}=0{,}75$ ofereceu um compromisso melhor
+entre espa\c{c}o e custo, e $\alpha_{max}=0{,}90$ s\'o se justifica quando a alta
+utiliza\c{c}\~ao de espa\c{c}o for mais importante que a lat\^encia de busca e o
+custo de inser\c{c}\~ao.
+
+\begin{thebibliography}{}
+
+\bibitem[Litwin 1980]{litwin1980}
+Litwin, W. (1980).
+\newblock Linear hashing: A new tool for file and table addressing.
+\newblock In \textit{Proceedings of the 6th International Conference on Very
+Large Data Bases}, pages 212--223.
+
+\bibitem[Cormen et al. 2009]{cormen2009}
+Cormen, T. H., Leiserson, C. E., Rivest, R. L., and Stein, C. (2009).
+\newblock \textit{Introduction to Algorithms}.
+\newblock MIT Press, 3rd edition.
+
+\bibitem[Ramakrishnan and Gehrke 2003]{ramakrishnan2003}
+Ramakrishnan, R. and Gehrke, J. (2003).
+\newblock \textit{Database Management Systems}.
+\newblock McGraw-Hill, 3rd edition.
+
+\bibitem[SBC 2017]{sbc2017}
+Sociedade Brasileira de Computa\c{c}\~ao (2017).
+\newblock SBC Conferences Template -- updated sbc-template.sty v2017.
+\newblock Dispon\'ivel em:
+{\scriptsize
+\url{https://pt.overleaf.com/latex/templates/sbc-conferences-template-updated-sbc-template-dot-sty-v2017/pyhttxftxjqn}}.
+
+\end{thebibliography}
+
+\end{document}

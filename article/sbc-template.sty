@@ -1,0 +1,67 @@
+% Local SBC-compatible style file based on the public SBC conference template.
+% It is kept in the project so the article compiles without relying on Overleaf.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{sbc-template}[2017/01/01 SBC conference template compatible]
+
+\RequirePackage[a4paper,top=3.5cm,bottom=2.5cm,left=3cm,right=3cm]{geometry}
+\RequirePackage{times}
+\RequirePackage{indentfirst}
+
+\makeatletter
+
+\pagestyle{empty}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+
+\newcommand{\inst}[1]{\textsuperscript{#1}}
+\newcommand{\email}[1]{{\normalfont\ttfamily\small #1}}
+\newcommand{\nextinstitute}{\\[0.7em]}
+
+\newcommand{\address}[1]{\gdef\@address{#1}}
+\gdef\@address{}
+\date{}
+
+\renewcommand{\maketitle}{%
+  \begin{center}
+    {\Large\bfseries\@title\par}
+    \vskip 1.2em
+    {\normalsize\@author\par}
+    \vskip 0.8em
+    {\small\@address\par}
+  \end{center}
+  \vskip 1.2em
+}
+
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {1.2em}{0.6em}{\normalfont\bfseries\fontsize{13}{15}\selectfont}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {1.0em}{0.5em}{\normalfont\bfseries\fontsize{12}{14}\selectfont}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {0.8em}{0.4em}{\normalfont\bfseries\normalsize}}
+
+\renewenvironment{abstract}{%
+  \begin{list}{}{\setlength{\leftmargin}{0.8cm}\setlength{\rightmargin}{0.8cm}}%
+  \item[]\small\textbf{Abstract.}%
+}{%
+  \end{list}
+}
+
+\newenvironment{resumo}{%
+  \begin{list}{}{\setlength{\leftmargin}{0.8cm}\setlength{\rightmargin}{0.8cm}}%
+  \item[]\small\textbf{Resumo.}%
+}{%
+  \end{list}
+}
+
+\long\def\@makecaption#1#2{%
+  \vskip\abovecaptionskip
+  \sbox\@tempboxa{{\small\bfseries #1.} {\small #2}}%
+  \ifdim \wd\@tempboxa >\hsize
+    {\small\bfseries #1.} {\small #2}\par
+  \else
+    \global \@minipagefalse
+    \hb@xt@\hsize{\hfil\box\@tempboxa\hfil}%
+  \fi
+  \vskip\belowcaptionskip}
+
+\makeatother

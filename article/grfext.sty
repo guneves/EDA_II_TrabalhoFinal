@@ -1,0 +1,13 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{grfext}[2026/06/29 Minimal graphics extension helper]
+
+\makeatletter
+\providecommand*{\AppendGraphicsExtensions}[1]{%
+  \g@addto@macro\Gin@extensions{#1}%
+}
+\providecommand*{\PrependGraphicsExtensions}[1]{%
+  \edef\Gin@extensions{#1\Gin@extensions}%
+}
+\makeatother
+
+\endinput
